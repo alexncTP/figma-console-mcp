@@ -1,6 +1,6 @@
 {
 	"name": "figma-console-mcp",
-	"version": "2.0.0",
+	"version": "2.1.2",
 	"description": "The most comprehensive MCP server for Figma — design tokens, variables, components, write tools, version history diff, accessibility audits, FigJam, Slides, and more. Local (WebSocket Desktop Bridge plugin) and Cloudflare Workers (paired + remote) modes.",
 	"type": "module",
 	"main": "dist/local.js",
@@ -90,5 +90,10 @@
 		"vite": "^6.0.0",
 		"vite-plugin-singlefile": "^2.0.0",
 		"wrangler": "4.72.0"
+	},
+	"overrides": {
+		"agents": {
+			"@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk"
+		}
 	}
 }

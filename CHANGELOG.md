@@ -5,6 +5,64 @@ All notable changes to Figma Console MCP will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.2] - 2026-11-27
+
+Community fixes and a dependency update. **Re-import the Desktop Bridge plugin** (`manifest.json`) to get the selection fix's plugin side; everything else works without it.
+
+### Fixed
+
+- **Colors keep their transparency in visual specs** (#165, thanks @goranai). The design-system kit and library tools reported a 25% black shadow as solid `#000000`. Colors below full opacity now come through with their alpha (`#00000040`).
+- **Aliases no longer resolve into the wrong collection when two collection names slugify alike** (#160, thanks @rahul05ranjan). "Brand/Light" and "Brand Light" both become `brand-light`. A token path that both collections define resolved to whichever was read last; it is now left unresolved with a warning to rename one. Paths only one collection defines still resolve.
+- **Gradient tokens export as CSS gradients** (#161, thanks @rahul05ranjan). CSS variables, SCSS, and Tailwind v3 and v4 wrote gradients as raw JSON. They now become `linear-gradient(...)`, including DTCG's array-of-stops form and color-object stops. Tailwind v3 puts them under `backgroundImage`. A gradient with an unresolved `{alias}` stop is skipped with a warning instead of producing broken CSS.
+- **`figma_get_selection` reports a selection made before the plugin connected** (#157, thanks @pnd280). It used to say "Nothing is selected" until the next selection change. The plugin now sends its selection when it connects, and older plugins get a live read.
+- **`figma_set_layout` keeps a frame's size when it turns auto layout on, and `wrap` works** (#154). Figma makes a frame hug its children when auto layout is switched on, so a 560px frame could shrink or grow. Turning on wrap now also fixes a hugging main axis, which Figma requires for wrapping.
+- **"All bridge ports are taken" is explained** (#155). When all 10 ports were held by other sessions, every tool said to open the plugin. Tools now say the ports are taken and list the sessions holding them (port, pid, start time, last tool call), with what to do.
+- **`figma_set_text` errors no longer add an unrelated "Make sure the node is a TEXT node" hint.**
+
+### Security
+
+- **The npm package audits clean** (`npm audit --omit=dev`: 0 vulnerabilities): `hono` 4.13.23 and `@hono/node-server` 2.1.11.
+- **Cloud Mode uses the patched MCP SDK.** Its `agents` dependency pinned `@modelcontextprotocol/sdk` 1.26.0, which has four high-severity advisories. It now shares the 1.32 copy the rest of the server uses.
+
+
+## [2.1.1] - 2026-11-27
+
+Accessibility lint accuracy. **Re-import the Desktop Bridge plugin** (`manifest.json`) to get these fixes: they run inside the plugin.
+
+### Fixed
+
+Linting a real design system's control components with `figma_lint_design` reported WCAG problems that weren't there. All five causes were generic:
+
+- **Focus rings on a child layer are recognised.** Only the variant's own border and shadow were checked, so a ring drawn as a "Focus Ring" layer was missed, and only the first focus variant was looked at. Now every focus variant is checked, layers included, and a ring only counts if the matching non-focus variant doesn't already have it. Container sets ("Checkbox Group", "Tabs") are no longer asked for their own focus variant; their items are.
+- **A table isn't a tab control.** Control names matched as substrings, so "tab" matched "table". That flagged a table's surface for non-text contrast and failed every checkbox inside it for target size. Names now match whole words, and camelCase names like `IconButton` still count.
+- **Disabled states are exempt from contrast**, as WCAG 1.4.3 and 1.4.11 say for inactive components: text and non-text contrast skip disabled variants and instances.
+- **Reading order only counts content.** Text, instances and frames holding text are compared; a focus outline or a toggle's knob is decoration.
+- **"Disabled without context" is a best-practice hint, not a WCAG AA warning.** It fired once per disabled variant of a component set, but only the screen using a control knows why it's disabled, and native `disabled` conforms. It's now reported once per set, in the `best-practice` group.
+
+On Altitude's control components this took the false findings to zero (Table 19 → 0, Checkbox 7 → 0) while the one real issue, a hover state at 4.1:1, is still reported. Each case has a regression test that fails on the previous code.
+
+
+## [2.1.0] - 2026-11-27
+
+### Added
+
+- **`figma_reset_variable_override`** puts a variable in an extended collection back to the value it inherits, in one mode or all. Figma's API only clears every mode at once, so resetting one mode keeps the others' overrides.
+- **`figma_extend_library_collection` extends the file's own collections** (`collectionId`), not only library ones. Its listing now shows both kinds.
+
+### Fixed
+
+- **Write tools no longer report success for changes Figma refused.** The plugin passed a refused command back as an ordinary result, so tools that didn't check it said "updated successfully" and nothing was written. For example, `figma_update_variable` with a mode id Figma rejects. The server now treats any refused command as an error, with every installed plugin version, so the tool returns Figma's reason. Affected tools that didn't check: variable update, rename, add/rename mode, create collection, and most Slides and FigJam tools.
+- **Extensions of library collections are readable.** `figma_get_variables` filtered by such an extension returned nothing, because its variables belong to the library rather than the file. It now returns every variable with its value in each mode of the extension, marked overridden or inherited.
+- **An extension's `defaultModeId` is its real mode id.** Figma reports it in a short form (`12:0`) that it then refuses as a mode id; it now matches the extension's modes.
+- **A collection filter that matches only empty collections returns them** instead of an empty list, so an empty collection doesn't look missing.
+- **`figma_get_library_analytics`:**
+  - Lists unused assets. Figma only reports assets that are in use, so the tool now compares against what the library publishes. If that list can't be read, the result says unused wasn't checked.
+  - Names variants with their component set (`Button / Variant=Primary, State=Default`); many variants share names like `State=Default`.
+  - Explains an empty result: the file publishes nothing, or nothing uses it yet.
+  - A 404 now says the token's account can't open the file. It used to blame the plan.
+  - No insertions or detachments in the date range is no longer reported as "nothing uses them". Existing uses are shown by metric `usages`.
+  - Unused assets are counted per asset, not per name. Variables are named with their collection, since two collections can share a name.
+
 ## [2.0.0] - 2026-11-26
 
 The biggest update to how the server talks to AI clients since it began. It is rebuilt on the MCP SDK v2, much cheaper to run, and built around one rule for generating designs: build with what the design system has, and mark what it doesn't. **Re-import the Desktop Bridge plugin** (`manifest.json`) to get the lint fixes.
@@ -1773,6 +1831,9 @@ Connection health protocol — agents no longer need custom health-check logic t
 - Real-time Figma Desktop Bridge plugin
 - Support for both local (stdio) and Cloudflare Workers deployment
 
+[2.1.2]: https://github.com/southleft/figma-console-mcp/compare/v2.1.1...v2.1.2
+[2.1.1]: https://github.com/southleft/figma-console-mcp/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/southleft/figma-console-mcp/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/southleft/figma-console-mcp/compare/v1.46.0...v2.0.0
 [1.46.0]: https://github.com/southleft/figma-console-mcp/compare/v1.45.1...v1.46.0
 [1.45.1]: https://github.com/southleft/figma-console-mcp/compare/v1.45.0...v1.45.1

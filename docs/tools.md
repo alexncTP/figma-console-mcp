@@ -1,13 +1,13 @@
 ---
 title: "Tools Reference"
-description: "Complete API reference for all 144 MCP tools, including parameters, return values, and usage examples."
+description: "Complete API reference for all 145 MCP tools, including parameters, return values, and usage examples."
 ---
 
 # Available Tools - Detailed Documentation
 
 This guide provides detailed documentation for each tool, including when to use them and best practices.
 
-> **Note:** Local Mode (NPX/Git) provides **144 tools** with full read/write capabilities and real-time monitoring. Remote Mode is **read-only** until paired, and provides **113 tools** (including full write access) when paired with the Desktop Bridge plugin via Cloud Relay. Tools marked "Local" in the table below require Local Mode. Tools marked "Local / Cloud" work in both Local Mode and Cloud Mode (after pairing). Tools marked "All" are listed on every endpoint except Cloud Mode's `/mcp` endpoint, which omits the console, screenshot, navigation, status, and reload tools. Those run a headless browser session that only the `/sse` endpoint keeps open.
+> **Note:** Local Mode (NPX/Git) provides **145 tools** with full read/write capabilities and real-time monitoring. Remote Mode is **read-only** until paired, and provides **114 tools** (including full write access) when paired with the Desktop Bridge plugin via Cloud Relay. Tools marked "Local" in the table below require Local Mode. Tools marked "Local / Cloud" work in both Local Mode and Cloud Mode (after pairing). Tools marked "All" are listed on every endpoint except Cloud Mode's `/mcp` endpoint, which omits the console, screenshot, navigation, status, and reload tools. Those run a headless browser session that only the `/sse` endpoint keeps open.
 
 ## Quick Reference
 
@@ -36,7 +36,8 @@ This guide provides detailed documentation for each tool, including when to use 
 | **🔗 Dev Resources & Usage** | `figma_manage_dev_resources` | List, add, edit or delete the code, Storybook and docs links on components | Local / Cloud |
 | | `figma_find_usages` | Where a style, variable (including through aliases) or component is used | Local / Cloud |
 | | `figma_get_library_analytics` | Library usage across the org: instances, unused assets, detach rates (Enterprise) | Local |
-| | `figma_extend_library_collection` | Create an extended collection from a library collection (Enterprise) | Local / Cloud |
+| | `figma_extend_library_collection` | Create an extended collection from a library or local collection (Enterprise) | Local / Cloud |
+| | `figma_reset_variable_override` | Put a variable in an extended collection back to its inherited value, in one mode or all (Enterprise) | Local / Cloud |
 | **🔁 Token Sync** | `figma_export_tokens` | Export Figma variables to DTCG JSON + CSS (replaces Style Dictionary) | Local / Cloud |
 | | `figma_import_tokens` | Push code-side token edits back to Figma (diff-aware merge) | Local / Cloud |
 | **🧬 Design System Extraction** | `figma_ds_analyze` | Scan production codebase(s): component inventory, classification, architecture | Local |
@@ -193,7 +194,8 @@ Cloud Mode is unchanged and lists all its tools.
 |---|---|---|
 | `figma_find_usages` | inspect | Where a style, variable or component is used (count and a sample by page). Run it before renaming or retiring an asset |
 | `figma_manage_dev_resources` | components | List, add, edit or delete the links on components to their code, Storybook or docs (Dev Mode). Bulk, skips duplicates, asks before deleting |
-| `figma_extend_library_collection` | variables | Create an extended collection: a local theme of a library's variables that overrides values per mode. Without a key, lists the collections available |
+| `figma_extend_library_collection` | variables | Create an extended collection: a theme of a library collection or one of the file's own collections that overrides values per mode. Without a target, lists both kinds |
+| `figma_reset_variable_override` | variables | Remove an extended collection's override so the variable inherits again, in one mode or all |
 | `figma_get_library_analytics` | parity | Library usage across the organization: instances, unused assets, insertions and detach rates. Enterprise; token needs `library_analytics:read` |
 | `figma_get_component_for_development_deep` `css: true` | inspect | Adds Figma's generated CSS for the node and its layers |
 | `figma_get_design_system_summary` | core | Now also lists Figma Specs documents in the file (title, page). Spec content isn't readable from plugins; use Figma's MCP server for it |
@@ -2672,6 +2674,8 @@ figma_set_strokes({
 
 Set a frame's auto layout or grid layout in one call, and place its children. Only the fields you pass change, and the tool returns the resulting layout.
 
+Turning auto layout on keeps the frame's current size (Figma would otherwise make it hug its children). Turning wrap on for a frame whose main axis hugs fixes that axis at its current size so the children can wrap, and the result's `notes` says so; pass `width`, `height` or sizing to choose otherwise.
+
 **Auto layout:**
 ```javascript
 figma_set_layout({
@@ -3598,8 +3602,8 @@ Each finding includes a `wcagLevel` field (`a`, `aa`, or `best-practice`) so tea
 | `wcag-non-text-contrast` | critical | AA | UI component/graphical object below 3:1 against background |
 | `wcag-color-only` | critical | A | Information conveyed only through color (no icon/border indicator) |
 | `wcag-target-size` | critical | AA | Interactive elements smaller than 24x24px |
-| `wcag-focus-indicator` | critical | AA | Interactive component missing focus variant or visible indicator — blocker for keyboard users |
-| `wcag-disabled-no-context` | warning | AA | Disabled variant has no tooltip/helper text explaining why disabled. Recommends aria-disabled over HTML disabled to keep element focusable for screen readers. |
+| `wcag-focus-indicator` | critical | AA | Interactive component missing a focus variant, or a focus variant with no ring, outline or shadow (on the variant or its layers) that its non-focus state doesn't already have — blocker for keyboard users |
+| `wcag-disabled-no-context` | info | Best practice | A component set with disabled variants whose description gives no guidance on explaining a disabled state where it's used (helper text, or a tooltip on an `aria-disabled` control). Reported once per set; native `disabled` conforms to WCAG. |
 | `wcag-text-size` | warning | best-practice | Text below 12px (readability best practice — WCAG 1.4.4 is about zoom support, not minimum size) |
 | `wcag-letter-spacing` | warning | best-practice | Negative letter spacing harms readability |
 | `wcag-image-alt` | warning | A | Image fills without description annotation |
