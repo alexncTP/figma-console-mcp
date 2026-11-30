@@ -4,7 +4,7 @@ description: "A design-system-focused MCP server for Figma: bidirectional Figma-
 ---
 
 <Note>
-**v2.3: FigJam diagrams, Code Connect and web page import (latest v2.3.1):** Draw flowchart, sequence, state, ER, gantt and architecture diagrams from Mermaid as native FigJam shapes, redraw them in place and read them back. Generate Code Connect from your repo's real component props, map instances to code and audit drift in CI. Import web pages and HTML as editable layers bound to your tokens. No plugin re-import. [See what's new →](https://github.com/southleft/figma-console-mcp/blob/main/CHANGELOG.md#231---2026-11-28)
+**v2.5: Token exports resolve variables from other libraries:** When your variables alias a shared library (a theme on top of a primitives library), `figma_export_tokens` and the Token Browser read those library variables through the Desktop Bridge, so CSS, SCSS, Tailwind, Style Dictionary and the other formats write real values instead of skipping the tokens, and DTCG carries the library collections as their own sets. Read-only: import never changes library variables. No plugin re-import. [See what's new →](https://github.com/southleft/figma-console-mcp/blob/main/CHANGELOG.md#250---2026-11-30)
 </Note>
 
 # Your Design System as an API
@@ -157,7 +157,7 @@ Real component data. Real token values. Real code that uses your actual design s
     Score your design system's health with a deterministic six-category audit — naming & semantics, token architecture, component metadata, accessibility, consistency, and coverage — from any MCP client.
 
     - `figma_audit_design_system_report` — Scored report as data: bounded summary, per-category chunked drill-down, clamped full JSON. Live-first fileKey-verified data with the source disclosed; 5-minute cache; every finding states whether this MCP can auto-fix it (with the exact tools) or needs a design decision
-    - `figma_audit_design_system` — The same audit as a visual dashboard (MCP Apps hosts with `ENABLE_MCP_APPS=true`)
+    - `figma_audit_design_system` — The same audit as a visual dashboard (clients that support MCP Apps)
   </Accordion>
 
   <Accordion title="Shared Library Inspection" icon="book">
@@ -302,7 +302,7 @@ Real component data. Real token values. Real code that uses your actual design s
     All tools including real-time monitoring. Requires Node.js and a Figma token.
   </Card>
   <Card title="Cloud Mode" icon="cloud-arrow-up" href="/setup#-cloud-mode-web-ai-clients">
-    **Web AI clients — 124 tools**
+    **Web AI clients — 127 tools**
 
     Full write access from Claude.ai, v0, Replit, or Lovable. Pair with a code — no Node.js needed.
   </Card>
